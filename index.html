@@ -743,7 +743,7 @@ Obra inscrita en el Registro de la Propiedad Intelectual y registrada en SGAE ·
         player = new YT.Player('player', {
           videoId: STATE.videoId,
           playerVars: { rel: 0, modestbranding: 1 },
-          events: { onStateChange: function(e) { if (e.data === YT.PlayerState.PLAYING) fadeOutAndStopAudio(false); } }
+          events: { onStateChange: function(e) { if (e.data === YT.PlayerState.PLAYING) { if(typeof fadeTimer!=="undefined"&&fadeTimer)clearInterval(fadeTimer); document.querySelectorAll("audio").forEach(a=>a.pause()); const b=document.getElementById("btnPillPlayPause"); if(b)b.textContent="▶"; } } }
         });
       }
       function timeToSec(t) {
