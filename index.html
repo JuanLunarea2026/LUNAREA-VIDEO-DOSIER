@@ -960,4 +960,66 @@ if (STATE.introLogo) {
   setTimeout(() => ov.classList.remove('active'), (totalDur * 1000) + 100);
 }
 
-    </script></body></html>
+    </script><script>
+(function() {
+  // 1. Eliminar marcos de edición, icono "Mover caja" y tiradores de redimensionar
+  const box = document.getElementById('mainBox');
+  if (box) {
+    box.classList.remove('box-selected', 'is-dragging', 'is-resizing');
+    box.style.resize = 'none';
+    box.style.outline = 'none';
+  }
+  document.querySelectorAll('.drag-handle, .resize-handle, #boxDragHandle, [class*="resize"], [class*="drag-handle"]').forEach(el => el.remove());
+
+  // 2. Activar botones inferiores de música (Play/Pausa, Stop, Silenciar y Volumen)
+  const getAudios = () => Array.from(document.querySelectorAll('audio'));
+  const btnPlay = document.getElementById('btnPlayPause') || document.querySelector('#pubAudioBar button:nth-child(1)');
+  const btnStop = document.getElementById('btnStop') || document.querySelector('#pubAudioBar button:nth-child(2)');
+  const btnMute = document.getElementById('btnMuteToggle') || document.querySelector('#pubAudioBar button:nth-child(3)');
+  const slider  = document.getElementById('pubAudioVol');
+
+  if (btnPlay) {
+    btnPlay.onclick = function() {
+      const audios = getAudios();
+      const anyPlaying = audios.some(a => !a.paused);
+      if (anyPlaying) {
+        audios.forEach(a => a.pause());
+        window._audioPaused = true;
+        btnPlay.textContent = '▶';
+      } else {
+        window._audioPaused = false;
+        const target = audios.find(a => a.src) || audios[0];
+        if (target) target.play().catch(() => {});
+        btnPlay.textContent = '⏸';
+      }
+    };
+  }
+
+  if (btnStop) {
+    btnStop.onclick = function() {
+      getAudios().forEach(a => { a.pause(); a.currentTime = 0; });
+      window._audioPaused = true;
+      if (btnPlay) btnPlay.textContent = '▶';
+    };
+  }
+
+  if (btnMute) {
+    btnMute.onclick = function() {
+      const audios = getAudios();
+      const willMute = !(audios[0] && audios[0].muted);
+      audios.forEach(a => a.muted = willMute);
+      btnMute.textContent = willMute ? '🔇' : '🔊';
+    };
+  }
+
+  if (slider) {
+    slider.oninput = function() {
+      const vol = parseFloat(this.value) / 100;
+      window._targetVol = vol;
+      getAudios().forEach(a => { a.volume = vol; a.muted = (vol === 0); });
+      if (btnMute) btnMute.textContent = vol === 0 ? '🔇' : '🔊';
+    };
+  }
+})();
+</script>
+</body></html>
