@@ -960,66 +960,115 @@ if (STATE.introLogo) {
   setTimeout(() => ov.classList.remove('active'), (totalDur * 1000) + 100);
 }
 
-    </script><script>
-(function() {
-  // 1. Eliminar marcos de edición, icono "Mover caja" y tiradores de redimensionar
-  const box = document.getElementById('mainBox');
-  if (box) {
-    box.classList.remove('box-selected', 'is-dragging', 'is-resizing');
-    box.style.resize = 'none';
-    box.style.outline = 'none';
+    </script>
+<style>
+  #boxMovePill, .box-move-pill, .box-corner, .corner-handle, [class*="corner"], [id*="Move"], [id*="move"], [class*="handle"] {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
   }
-  document.querySelectorAll('.drag-handle, .resize-handle, #boxDragHandle, [class*="resize"], [class*="drag-handle"]').forEach(el => el.remove());
+</style>
+<script>
+(function() {
+  function cleanBoxHandles() {
+    document.querySelectorAll('div, span, button').forEach(el => {
+      if (el.children.length === 0 && el.textContent && el.textContent.toUpperCase().includes('MOVER CAJA')) {
+        if (el.parentElement && el.parentElement.id !== 'mainBox' && el.parentElement.tagName !== 'BODY') {
+          el.parentElement.remove();
+        } else {
+          el.remove();
+        }
+      }
+    });
+    const box = document.getElementById('mainBox') || document.querySelector('.video-box-container');
+    if (box) {
+      box.style.outline = 'none';
+      box.querySelectorAll('div, span').forEach(el => {
+        const s = window.getComputedStyle(el);
+        if (s.position === 'absolute' && parseInt(s.width) <= 20 && parseInt(s.height) <= 20 && el.children.length === 0) {
+          el.remove();
+        }
+      });
+    }
+  }
+  cleanBoxHandles();
+  setTimeout(cleanBoxHandles, 500);
 
-  // 2. Activar botones inferiores de música (Play/Pausa, Stop, Silenciar y Volumen)
-  const getAudios = () => Array.from(document.querySelectorAll('audio'));
-  const btnPlay = document.getElementById('btnPlayPause') || document.querySelector('#pubAudioBar button:nth-child(1)');
-  const btnStop = document.getElementById('btnStop') || document.querySelector('#pubAudioBar button:nth-child(2)');
-  const btnMute = document.getElementById('btnMuteToggle') || document.querySelector('#pubAudioBar button:nth-child(3)');
-  const slider  = document.getElementById('pubAudioVol');
+  const bar = document.getElementById('pubAudioBar');
+  if (!bar) return;
+
+  const btns = bar.querySelectorAll('button');
+  const btnPlay = document.getElementById('btnPlayPause') || btns[0];
+  const btnStop = document.getElementById('btnStop') || btns[1];
+  const btnMute = document.getElementById('btnMuteToggle') || btns[2];
+  const slider  = document.getElementById('pubAudioVol') || bar.querySelector('input[type="range"]');
+
+  let isPaused = false;
+  let isMuted = false;
+
+  setInterval(() => {
+    const audios = document.querySelectorAll('audio');
+    if (isPaused) {
+      audios.forEach(a => { if (!a.paused) a.pause(); });
+    }
+    audios.forEach(a => {
+      a.muted = isMuted;
+      if (slider && !isMuted) {
+        const v = parseFloat(slider.value) / 100;
+        window._targetVol = v;
+        a.volume = v;
+      }
+    });
+  }, 50);
 
   if (btnPlay) {
-    btnPlay.onclick = function() {
-      const audios = getAudios();
-      const anyPlaying = audios.some(a => !a.paused);
-      if (anyPlaying) {
+    btnPlay.addEventListener('click', function(e) {
+      e.stopImmediatePropagation();
+      isPaused = !isPaused;
+      window._audioPaused = isPaused;
+      const audios = Array.from(document.querySelectorAll('audio'));
+      if (isPaused) {
         audios.forEach(a => a.pause());
-        window._audioPaused = true;
         btnPlay.textContent = '▶';
       } else {
-        window._audioPaused = false;
-        const target = audios.find(a => a.src) || audios[0];
-        if (target) target.play().catch(() => {});
+        const active = audios.find(a => a.src && a.currentTime > 0) || audios.find(a => a.src);
+        if (active) active.play().catch(() => {});
         btnPlay.textContent = '⏸';
       }
-    };
+    }, true);
   }
 
   if (btnStop) {
-    btnStop.onclick = function() {
-      getAudios().forEach(a => { a.pause(); a.currentTime = 0; });
+    btnStop.addEventListener('click', function(e) {
+      e.stopImmediatePropagation();
+      isPaused = true;
       window._audioPaused = true;
+      document.querySelectorAll('audio').forEach(a => { a.pause(); a.currentTime = 0; });
       if (btnPlay) btnPlay.textContent = '▶';
-    };
+    }, true);
   }
 
   if (btnMute) {
-    btnMute.onclick = function() {
-      const audios = getAudios();
-      const willMute = !(audios[0] && audios[0].muted);
-      audios.forEach(a => a.muted = willMute);
-      btnMute.textContent = willMute ? '🔇' : '🔊';
-    };
+    btnMute.addEventListener('click', function(e) {
+      e.stopImmediatePropagation();
+      isMuted = !isMuted;
+      document.querySelectorAll('audio').forEach(a => a.muted = isMuted);
+      btnMute.textContent = isMuted ? '🔇' : '🔊';
+    }, true);
   }
 
   if (slider) {
-    slider.oninput = function() {
-      const vol = parseFloat(this.value) / 100;
-      window._targetVol = vol;
-      getAudios().forEach(a => { a.volume = vol; a.muted = (vol === 0); });
-      if (btnMute) btnMute.textContent = vol === 0 ? '🔇' : '🔊';
-    };
+    slider.addEventListener('input', function(e) {
+      e.stopImmediatePropagation();
+      const v = parseFloat(this.value) / 100;
+      window._targetVol = v;
+      isMuted = (v === 0);
+      document.querySelectorAll('audio').forEach(a => { a.volume = v; a.muted = isMuted; });
+      if (btnMute) btnMute.textContent = isMuted ? '🔇' : '🔊';
+    }, true);
   }
 })();
 </script>
-</body></html>
+
+  </body></html>
