@@ -806,7 +806,8 @@ function fadeOutAndStopAudio(resumeMainAfter) {
       function toggleGalleryAudio() {
     const audioEl = document.getElementById("bgMusicPlayer");
     const toggleBtn = document.getElementById("btnAudioToggle");
-    const mainBtn = document.getElementById("btnMuteToggle");
+    const playPauseBtn = document.getElementById("btnPillPlayPause");
+    const muteBtn = document.getElementById("btnMuteToggle");
     const volSlider = document.getElementById("audioVolSlider");
     const mainSlider = document.getElementById("pubAudioVol");
     if (!audioEl) return;
@@ -817,13 +818,14 @@ function fadeOutAndStopAudio(resumeMainAfter) {
       audioEl.volume = v;
       audioEl.play().catch(()=>{});
       if (toggleBtn) toggleBtn.textContent = "⏸ Pausar música";
-      if (mainBtn) mainBtn.textContent = "⏸";
+      if (playPauseBtn) playPauseBtn.textContent = "⏸";
+      if (muteBtn) muteBtn.textContent = "🔊";
       if (volSlider) volSlider.value = v.toFixed(2);
       if (mainSlider) mainSlider.value = Math.round(v * 100);
     } else {
       audioEl.pause();
       if (toggleBtn) toggleBtn.textContent = "▶ Reanudar música";
-      if (mainBtn) mainBtn.textContent = "▶";
+      if (playPauseBtn) playPauseBtn.textContent = "▶";
     }
   }
   function setGalleryVolume(val) {
@@ -832,8 +834,8 @@ function fadeOutAndStopAudio(resumeMainAfter) {
     if (p) { p.volume = v; p.muted = (v === 0); }
     const sBot = document.getElementById("pubAudioVol");
     if (sBot) sBot.value = Math.round(v * 100);
-    const bBot = document.getElementById("btnMuteToggle");
-    if (bBot && p) bBot.textContent = (p.paused || v === 0) ? "▶" : "⏸";
+    const bMute = document.getElementById("btnMuteToggle");
+    if (bMute) bMute.textContent = (v === 0) ? "🔇" : "🔊";
   }
       function seekVideo(sec) { fadeOutAndStopAudio(false); toggleVideoOverlay(false); if (player && player.seekTo) { player.seekTo(sec, true); player.playVideo(); } }
       function toggleVideoOverlay(show) {
@@ -997,38 +999,73 @@ if (STATE.introLogo) {
 </script>
 <script>
 (function(){
-  const bBot = document.getElementById("btnMuteToggle");
+  const bPlayPause = document.getElementById("btnPillPlayPause");
+  const bStop = document.getElementById("btnPillStop");
+  const bMute = document.getElementById("btnMuteToggle");
   const sBot = document.getElementById("pubAudioVol");
   const bTop = document.getElementById("btnAudioToggle");
   const sTop = document.getElementById("audioVolSlider");
   const p = document.getElementById("bgMusicPlayer");
+  let savedVol = 0.7;
 
-  function refreshIcons() {
+  function syncAllIcons() {
     if (!p) return;
-    const isStopped = p.paused || p.muted || p.volume === 0;
-    if (bBot) bBot.textContent = isStopped ? "▶" : "⏸";
-    if (bTop) bTop.textContent = isStopped ? "▶ Reanudar música" : "⏸ Pausar música";
+    const isPlaying = !p.paused && !p.ended;
+    const isMuted = p.muted || p.volume === 0;
+    if (bPlayPause) bPlayPause.textContent = isPlaying ? "⏸" : "▶";
+    if (bTop) bTop.textContent = isPlaying ? "⏸ Pausar música" : "▶ Reanudar música";
+    if (bMute) bMute.textContent = isMuted ? "🔇" : "🔊";
   }
 
-  if (bBot && p) {
-    bBot.onclick = function(e) {
+  if (bPlayPause && p) {
+    bPlayPause.onclick = function(e) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (p.paused || p.muted || p.volume === 0) {
+      if (p.paused || p.ended) {
         if (!p.src && typeof STATE !== "undefined" && STATE.mainAudio) {
           p.src = STATE.mainAudio;
         }
-        let v = sBot ? parseFloat(sBot.value) / 100 : 0.7;
-        if (isNaN(v) || v === 0) v = 0.7;
+        let v = sBot ? parseFloat(sBot.value) / 100 : savedVol;
+        if (isNaN(v) || v === 0) v = savedVol || 0.7;
         p.muted = false;
         p.volume = v;
         if (sBot) sBot.value = Math.round(v * 100);
         if (sTop) sTop.value = v.toFixed(2);
-        p.play().then(refreshIcons).catch(refreshIcons);
+        p.play().then(syncAllIcons).catch(syncAllIcons);
       } else {
         p.pause();
-        refreshIcons();
+        syncAllIcons();
       }
+    };
+  }
+
+  if (bStop && p) {
+    bStop.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      p.pause();
+      p.currentTime = 0;
+      syncAllIcons();
+    };
+  }
+
+  if (bMute && p) {
+    bMute.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!p.muted && p.volume > 0) {
+        savedVol = p.volume;
+        p.muted = true;
+        if (sBot) sBot.value = 0;
+        if (sTop) sTop.value = "0";
+      } else {
+        const restore = savedVol > 0 ? savedVol : 0.7;
+        p.muted = false;
+        p.volume = restore;
+        if (sBot) sBot.value = Math.round(restore * 100);
+        if (sTop) sTop.value = restore.toFixed(2);
+      }
+      syncAllIcons();
     };
   }
 
@@ -1036,21 +1073,24 @@ if (STATE.introLogo) {
     sBot.oninput = function(e) {
       e.stopImmediatePropagation();
       const v = Math.max(0, Math.min(1, parseFloat(this.value) / 100));
+      if (v > 0) savedVol = v;
       p.volume = v;
       p.muted = (v === 0);
       if (sTop) sTop.value = v.toFixed(2);
       if (v > 0 && p.paused && p.src) {
-        p.play().then(refreshIcons).catch(refreshIcons);
+        p.play().then(syncAllIcons).catch(syncAllIcons);
       } else {
-        refreshIcons();
+        syncAllIcons();
       }
     };
   }
 
   if (p) {
-    p.addEventListener("play", refreshIcons);
-    p.addEventListener("pause", refreshIcons);
+    p.addEventListener("play", syncAllIcons);
+    p.addEventListener("pause", syncAllIcons);
+    p.addEventListener("ended", syncAllIcons);
   }
+  syncAllIcons();
 })();
 </script>
 </body>
