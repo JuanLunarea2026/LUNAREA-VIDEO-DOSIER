@@ -1094,4 +1094,101 @@ if (STATE.introLogo) {
 })();
 </script>
 </body>
+</html><script>
+(function(){
+  const bPlayPause = document.getElementById("btnPillPlayPause");
+  const bStop = document.getElementById("btnPillStop");
+  const bMute = document.getElementById("btnMuteToggle");
+  const sBot = document.getElementById("pubAudioVol");
+  const bTop = document.getElementById("btnAudioToggle");
+  const sTop = document.getElementById("audioVolSlider");
+  const p = document.getElementById("bgMusicPlayer");
+  let savedVol = 0.7;
+
+  function syncAllIcons() {
+    if (!p) return;
+    const isPlaying = !p.paused && !p.ended;
+    const isMuted = p.muted || p.volume === 0;
+    if (bPlayPause) bPlayPause.textContent = isPlaying ? "⏸" : "▶";
+    if (bTop) bTop.textContent = isPlaying ? "⏸ Pausar música" : "▶ Reanudar música";
+    if (bMute) bMute.textContent = isMuted ? "🔇" : "🔊";
+  }
+
+  if (bPlayPause && p) {
+    bPlayPause.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (p.paused || p.ended) {
+        if (!p.src && typeof STATE !== "undefined" && STATE.mainAudio) {
+          p.src = STATE.mainAudio;
+        }
+        let v = sBot ? parseFloat(sBot.value) / 100 : savedVol;
+        if (isNaN(v) || v === 0) v = savedVol || 0.7;
+        p.muted = false;
+        p.volume = v;
+        if (sBot) sBot.value = Math.round(v * 100);
+        if (sTop) sTop.value = v.toFixed(2);
+        p.play().then(syncAllIcons).catch(syncAllIcons);
+      } else {
+        p.pause();
+        syncAllIcons();
+      }
+    };
+  }
+
+  if (bStop && p) {
+    bStop.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      p.pause();
+      p.currentTime = 0;
+      syncAllIcons();
+    };
+  }
+
+  if (bMute && p) {
+    bMute.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!p.muted && p.volume > 0) {
+        savedVol = p.volume;
+        p.muted = true;
+        if (sBot) sBot.value = 0;
+        if (sTop) sTop.value = "0";
+      } else {
+        const restore = savedVol > 0 ? savedVol : 0.7;
+        p.muted = false;
+        p.volume = restore;
+        if (sBot) sBot.value = Math.round(restore * 100);
+        if (sTop) sTop.value = restore.toFixed(2);
+      }
+      syncAllIcons();
+    };
+  }
+
+  if (sBot && p) {
+    sBot.oninput = function(e) {
+      e.stopImmediatePropagation();
+      const v = Math.max(0, Math.min(1, parseFloat(this.value) / 100));
+      if (v > 0) savedVol = v;
+      p.volume = v;
+      p.muted = (v === 0);
+      if (sTop) sTop.value = v.toFixed(2);
+      if (v > 0 && p.paused && p.src) {
+        p.play().then(syncAllIcons).catch(syncAllIcons);
+      } else {
+        syncAllIcons();
+      }
+    };
+  }
+
+  if (p) {
+    p.addEventListener("play", syncAllIcons);
+    p.addEventListener("pause", syncAllIcons);
+    p.addEventListener("ended", syncAllIcons);
+  }
+  syncAllIcons();
+})();
+</script>
+</body>
 </html>
