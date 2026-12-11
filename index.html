@@ -862,7 +862,7 @@ function openGallery(groupKey, idx) {
       }
       function closeGalleryViewer() {
         activeGroup = null; activeCatIdx = -1; document.getElementById('galleryViewer').classList.remove('open');
-        document.querySelectorAll('.a-btn, .f-btn').forEach(b => b.classList.remove('active')); fadeOutAndStopAudio(true);
+        document.querySelectorAll('.a-btn, .f-btn').forEach(b => b.classList.remove('active')); {if(typeof fadeTimer!=="undefined"&&fadeTimer)clearInterval(fadeTimer);const p1=document.getElementById("bgMusicPlayer"),p2=document.getElementById("bgMusicPlayer2");if(p2){p2.pause();p2.src="";}if(p1&&typeof STATE!=="undefined"&&STATE.mainAudio){const wasPaused=p1.paused;p1.pause();p1.src=STATE.mainAudio;p1.currentTime=0;currentTrackType="main";if(!wasPaused)p1.play().catch(()=>{});}else{fadeOutAndStopAudio(true);}}
       }
       function moveSlide(dir) {
         if (!activeGroup || activeCatIdx < 0) return;
