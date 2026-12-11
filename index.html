@@ -1094,6 +1094,7 @@ if (STATE.introLogo) {
   syncAllIcons();
 })();
 </script>
+<script>(function(){const p=document.getElementById("bgMusicPlayer");if(!p)return;const desc=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"volume");if(desc&&desc.set&&desc.get){Object.defineProperty(p,"volume",{get:function(){return Math.sqrt(desc.get.call(this));},set:function(v){const c=Math.max(0,Math.min(1,parseFloat(v)||0));desc.set.call(this,c*c);}});}p.volume=0.35;})();</script>
 </body>
 </html><script>
 (function(){
