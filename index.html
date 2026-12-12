@@ -875,7 +875,7 @@ function openGallery(groupKey, idx) {
         cat.images.forEach((_, i) => { const d = document.createElement('div'); d.className = 'dot' + (i === activeSlide ? ' active' : ''); d.onclick = () => { activeSlide = i; updateSlide(); }; dots.appendChild(d); });
       }
       let zPanX=0,zPanY=0,zDragging=false,zStartX=0,zStartY=0;
-function renderZoomTransform(){const z=document.getElementById("zoomImg");if(!z)return;if(zoomLevel<=1){zPanX=0;zPanY=0;}z.style.transition=zDragging?"none":"transform 0.12s ease-out";z.style.transform="translate("+zPanX+"px,"+zPanY+"px) scale("+zoomLevel+")";z.style.cursor=zoomLevel>1?(zDragging?"grabbing":"grab"):"zoom-in";}
+function renderZoomTransform(){const z=document.getElementById("zoomImg");if(!z)return;if(zoomLevel<=1){zPanX=0;zPanY=0;}z.style.transition=zDragging?"none":"transform 0.12s ease-out";z.style.transform="translate("+zPanX+"px,"+zPanY+"px) scale("+zoomLevel+")";const zmEl=document.getElementById("zoomModal");const cur=zoomLevel>1?(zDragging?"grabbing":"grab"):"zoom-in";z.style.cursor=cur;if(zmEl)zmEl.style.cursor=cur;}
 function openZoom() { const src = document.getElementById('gvImg').src; if (!src) return; zoomLevel = 1.35; zPanX = 0; zPanY = 0; const z = document.getElementById('zoomImg'); z.src = src; z.draggable = false; renderZoomTransform(); document.getElementById('zoomModal').classList.add('open'); }
 function adjustZoom(d) { zoomLevel = Math.min(3.5, Math.max(0.355, zoomLevel + d)); renderZoomTransform(); }
 function resetZoom() { zoomLevel = 1; zPanX = 0; zPanY = 0; renderZoomTransform(); }
