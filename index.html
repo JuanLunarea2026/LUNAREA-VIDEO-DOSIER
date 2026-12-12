@@ -689,7 +689,7 @@ button.a-btn {
   </div>
 <div id="boxDragMove">✥ MOVER CAJA</div><div id="bhTL" class="box-h4"></div><div id="bhTR" class="box-h4"></div><div id="bhBL" class="box-h4"></div><div id="bhBR" class="box-h4"></div></div>
 
-<div id="zoomModal"><button id="zTopCloseBtn" type="button" onclick="if(typeof closeZoom==='function')closeZoom();" style="position:fixed;top:24px;right:24px;z-index:10000001;width:36px;height:36px;border-radius:50%;background:#eab308;color:#000;border:none;font-weight:bold;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.6);">✕</button>
+<div id="zoomModal"><button id="zTopCloseBtn" type="button" onclick="if(typeof closeZoom==='function')closeZoom();" style="position:fixed;top:24px;right:24px;z-index:10000001;width:36px;height:36px;border-radius:50%;background:#eab308;color:#000;border:none;font-weight:bold;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.6);">✕</button><button id="zTopCloseBtn" type="button" onclick="if(typeof closeZoom==='function')closeZoom();" style="position:fixed;top:24px;right:24px;z-index:10000001;width:36px;height:36px;border-radius:50%;background:#eab308;color:#000;border:none;font-weight:bold;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.6);">✕</button>
   <img id="zoomImg" src="" alt="Zoom">
   <div class="zoom-toolbar">
     <button class="gv-btn" onclick="adjustZoom(0.25)">➕ Acercar</button>
@@ -1053,6 +1053,76 @@ if (STATE.introLogo) {
   window.addEventListener("wheel",function(e){
     const z=document.getElementById("zoomModal");
     if(z&&getComputedStyle(z).display!=="none")return;
+    const cm=document.getElementById("contactModal");
+    if(cm&&getComputedStyle(cm).display!=="none")return;
+    if(e.deltaY<0){
+      const btns=Array.from(document.querySelectorAll("button"));
+      const amp=btns.find(b=>b.offsetParent!==null&&/Ampliar/i.test(b.textContent));
+      if(amp){e.preventDefault();amp.click();}
+    }
+  },{passive:false});
+})();
+</script><script>
+(function(){
+  let zPanX=0,zPanY=0,zDrag=false,zSx=0,zSy=0;
+  function applyZ(){
+    const img=document.getElementById("zoomImg");
+    if(!img)return;
+    const z=(typeof zoomLevel!=="undefined")?zoomLevel:1;
+    if(z<=1){zPanX=0;zPanY=0;}
+    img.style.transition=zDrag?"none":"transform 0.15s ease";
+    img.style.transform="translate("+zPanX+"px,"+zPanY+"px) scale("+z+")";
+    img.style.cursor=z>1?(zDrag?"grabbing":"grab"):"zoom-in";
+  }
+  const origAdjust=window.adjustZoom;
+  window.adjustZoom=function(d){
+    if(typeof origAdjust==="function")origAdjust(d);
+    applyZ();
+  };
+  const origReset=window.resetZoom;
+  window.resetZoom=function(){
+    zPanX=0;zPanY=0;
+    if(typeof origReset==="function")origReset();
+    applyZ();
+  };
+  const origClose=window.closeZoom;
+  window.closeZoom=function(){
+    zPanX=0;zPanY=0;
+    if(typeof origClose==="function")origClose();
+  };
+  const zImg=document.getElementById("zoomImg");
+  if(zImg){
+    zImg.addEventListener("mousedown",function(e){
+      const z=(typeof zoomLevel!=="undefined")?zoomLevel:1;
+      if(z<=1)return;
+      e.preventDefault();
+      zDrag=true;zSx=e.clientX-zPanX;zSy=e.clientY-zPanY;
+      applyZ();
+    });
+  }
+  window.addEventListener("mousemove",function(e){
+    if(!zDrag)return;
+    zPanX=e.clientX-zSx;zPanY=e.clientY-zSy;
+    applyZ();
+  });
+  window.addEventListener("mouseup",function(){
+    if(zDrag){zDrag=false;applyZ();}
+  });
+  const zm=document.getElementById("zoomModal");
+  if(zm){
+    zm.addEventListener("wheel",function(e){
+      e.preventDefault();
+      window.adjustZoom(e.deltaY<0?0.25:-0.25);
+    },{passive:false});
+    const obs=new MutationObserver(function(){
+      if(!zm.classList.contains("open")){zPanX=0;zPanY=0;}
+      else{setTimeout(applyZ,20);}
+    });
+    obs.observe(zm,{attributes:true,attributeFilter:["class"]});
+  }
+  window.addEventListener("wheel",function(e){
+    const z=document.getElementById("zoomModal");
+    if(z&&z.classList.contains("open"))return;
     const cm=document.getElementById("contactModal");
     if(cm&&getComputedStyle(cm).display!=="none")return;
     if(e.deltaY<0){
