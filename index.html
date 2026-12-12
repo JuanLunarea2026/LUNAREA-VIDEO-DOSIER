@@ -689,7 +689,7 @@ button.a-btn {
   </div>
 <div id="boxDragMove">✥ MOVER CAJA</div><div id="bhTL" class="box-h4"></div><div id="bhTR" class="box-h4"></div><div id="bhBL" class="box-h4"></div><div id="bhBR" class="box-h4"></div></div>
 
-<div id="zoomModal">
+<div id="zoomModal"><button id="zTopCloseBtn" type="button" onclick="if(typeof closeZoom==='function')closeZoom();" style="position:fixed;top:24px;right:24px;z-index:10000001;width:36px;height:36px;border-radius:50%;background:#eab308;color:#000;border:none;font-weight:bold;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.6);">✕</button>
   <img id="zoomImg" src="" alt="Zoom">
   <div class="zoom-toolbar">
     <button class="gv-btn" onclick="adjustZoom(0.25)">➕ Acercar</button>
@@ -1040,6 +1040,27 @@ if (STATE.introLogo) {
       if(typeof closeZoom==="function"){closeZoom();}
     }
   });
+})();
+</script><script>
+(function(){
+  const zm=document.getElementById("zoomModal");
+  if(zm){
+    zm.addEventListener("wheel",function(e){
+      e.preventDefault();
+      if(typeof adjustZoom==="function"){adjustZoom(e.deltaY<0?0.25:-0.25);}
+    },{passive:false});
+  }
+  window.addEventListener("wheel",function(e){
+    const z=document.getElementById("zoomModal");
+    if(z&&getComputedStyle(z).display!=="none")return;
+    const cm=document.getElementById("contactModal");
+    if(cm&&getComputedStyle(cm).display!=="none")return;
+    if(e.deltaY<0){
+      const btns=Array.from(document.querySelectorAll("button"));
+      const amp=btns.find(b=>b.offsetParent!==null&&/Ampliar/i.test(b.textContent));
+      if(amp){e.preventDefault();amp.click();}
+    }
+  },{passive:false});
 })();
 </script></body>
 </html>
